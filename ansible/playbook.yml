@@ -1,0 +1,62 @@
+---
+- hosts: localhost
+  connection: local
+  gather_facts: true
+
+  tasks:
+    # --- FEDORA / LINUX TASKS ---
+    - name: Install system packages on Fedora
+      become: true
+      ansible.builtin.dnf:
+        name:
+          - fish
+          - git
+          - zoxide
+          - eza
+          - fzf
+          - chezmoi
+          - neovim
+        state: present
+      when: ansible_distribution == "Fedora"
+
+    - name: Install Docker on Fedora
+      become: true
+      ansible.builtin.dnf:
+        name: docker-ce
+        state: present
+      when: ansible_distribution == "Fedora"
+
+    # --- MACOS / DARWIN TASKS ---
+    - name: Check if Homebrew is installed
+      ansible.builtin.stat:
+        path: /opt/homebrew/bin/brew
+      register: brew_check
+      when: ansible_os_family == "Darwin"
+
+    - name: Install Homebrew if missing
+      ansible.builtin.shell: |
+        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+      when: ansible_os_family == "Darwin" and not brew_check.stat.exists
+
+    - name: Install CLI tools via Homebrew on macOS
+      community.general.homebrew:
+        name:
+          - ghostty
+          - fish
+          - starship
+          - zoxide
+          - eza
+          - fzf
+          - chezmoi
+          - neovim
+        state: present
+      when: ansible_os_family == "Darwin"
+
+    - name: Install GUI applications via Homebrew Cask on macOS
+      community.general.homebrew_cask:
+        name:
+          - zed
+          - zen-browser
+          - docker
+        state: present
+      when: ansible_os_family == "Darwin"
